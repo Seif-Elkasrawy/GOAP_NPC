@@ -99,6 +99,10 @@ private:
 	// Number of generatePlan runs on this controller, see getPlanRequestCount().
 	int32 planRequestCount = 0;
 
+	// GFrameCounter of the first event that dirtied the plan since the last planner run (0 = none pending).
+	// Used only to report event-to-replan latency in frames for benchmarks.
+	uint64 dirtyFrame = 0;
+
 	// World time of the most recent planner run, used for noPlanRetryInterval.
 	double lastPlanTimeSeconds = 0.0;
 

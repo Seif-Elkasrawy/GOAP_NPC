@@ -3,6 +3,7 @@
 #include "Logging/LogMacros.h"
 #include "DrawDebugHelpers.h"
 #include "VisualLogger/VisualLogger.h"
+#include "ProfilingDebugging/CpuProfilerTrace.h"
 
 DEFINE_LOG_CATEGORY_STATIC(LogGOAPSquad, Log, All);
 
@@ -53,6 +54,7 @@ void AGOAPSquadCoordinator::BeginPlay()
 void AGOAPSquadCoordinator::Tick(float DeltaSeconds)
 {
 	Super::Tick(DeltaSeconds);
+	TRACE_CPUPROFILER_EVENT_SCOPE(GOAP_CoordinatorTick);
 	RetryFailedTasks();
 	AssignTasks();
 	CheckTaskCompletion();

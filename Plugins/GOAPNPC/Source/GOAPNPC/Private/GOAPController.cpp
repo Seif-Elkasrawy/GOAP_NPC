@@ -8,8 +8,14 @@
 #include "GOAPController.h"
 #include "DrawDebugHelpers.h"
 #include "VisualLogger/VisualLogger.h"
+#include "ProfilingDebugging/CpuProfilerTrace.h"
+#include "ProfilingDebugging/CsvProfiler.h"
+#include "ProfilingDebugging/MiscTrace.h"
 
 DEFINE_LOG_CATEGORY_STATIC(LogGOAPAgent, Log, All);
+
+// CSV Profiler category for benchmarks (csvprofile start / stop). Compiled out in Shipping.
+CSV_DEFINE_CATEGORY(GOAP, true);
 
 static TAutoConsoleVariable<bool> CVarGOAPLogStats(
 	TEXT("GOAP.LogStats"),
@@ -177,6 +183,9 @@ void AGOAPController::drawDebug(int32 level) const
 
 bool AGOAPController::executeGOAP()
 {
+	TRACE_CPUPROFILER_EVENT_SCOPE(GOAP_ExecuteGOAP);
+	CSV_SCOPED_TIMING_STAT(GOAP, ExecuteGOAP);
+
 	if (GetPawn() == nullptr)
 	{
 		return false;
@@ -273,6 +282,15 @@ bool AGOAPController::generatePlan()
 		lastPlanTimeSeconds = GetWorld() ? GetWorld()->GetTimeSeconds() : 0.0;
 		double elapsedMs = (FPlatformTime::Seconds() - startTime) * 1000.0;
 
+		// Frames between the event that dirtied the plan and this replan (-1 = no pending event, e.g. first plan).
+		const int64 reactionFrames = dirtyFrame != 0 ? static_cast<int64>(GFrameCounter - dirtyFrame) : -1;
+		dirtyFrame = 0;
+
+		CSV_CUSTOM_STAT(GOAP, PlanRequests, 1, ECsvCustomStatOp::Accumulate);
+		CSV_CUSTOM_STAT(GOAP, PlanTimeMs, static_cast<float>(elapsedMs), ECsvCustomStatOp::Accumulate);
+		CSV_CUSTOM_STAT(GOAP, PlanExpansions, planner->getLastExpansionCount(), ECsvCustomStatOp::Accumulate);
+		TRACE_BOOKMARK(TEXT("GOAP plan generated: %s steps=%d reactionFrames=%d"), *GetName(), plan.Num(), static_cast<int32>(reactionFrames));
+
 		#if ENABLE_VISUAL_LOG
 		if (FVisualLogger::IsRecording())
 		{
@@ -288,8 +306,8 @@ bool AGOAPController::generatePlan()
 
 		if (CVarGOAPLogStats.GetValueOnGameThread())
 		{
-			UE_LOG(LogTemp, Log, TEXT("GOAP benchmark: expansions=%d time=%.4fms"),
-				planner->getLastExpansionCount(), elapsedMs);
+			UE_LOG(LogTemp, Log, TEXT("GOAP benchmark: agent=%s expansions=%d time=%.4fms frame=%llu reactionFrames=%lld"),
+				*GetName(), planner->getLastExpansionCount(), elapsedMs, GFrameCounter, reactionFrames);
 		}
 
 		if (debug && GEngine) debugInfo();
@@ -317,6 +335,13 @@ int32 AGOAPController::getPlanRequestCount() const
 
 void AGOAPController::markPlanDirty(const TCHAR* reason)
 {
+	// Remember the frame of the first event since the last plan (see reactionFrames in generatePlan).
+	if (!bPlanDirty)
+	{
+		dirtyFrame = GFrameCounter;
+	}
+	TRACE_BOOKMARK(TEXT("GOAP replan requested: %s (%s)"), reason, *GetName());
+
 	bPlanDirty = true;
 
 	if (const APawn* pawn = GetPawn())

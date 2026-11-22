@@ -7,6 +7,7 @@
  */
 #include "GOAPPlanner.h"
 #include "GOAPFailureMemory.h"
+#include "ProfilingDebugging/CpuProfilerTrace.h"
 
 GOAPPlanner::GOAPPlanner() {}
 
@@ -192,6 +193,8 @@ TArray<GOAPNode> GOAPPlanner::getAdjacent(const GOAPNode& current, APawn* p)
 
 TArray<UGOAPAction*> GOAPPlanner::generatePlan(APawn* p)
 {
+	TRACE_CPUPROFILER_EVENT_SCOPE(GOAP_Planner_GeneratePlan);
+
 	TArray<UGOAPAction*> sol;
 
 	// Min-heap by F score.
