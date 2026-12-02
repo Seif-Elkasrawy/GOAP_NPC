@@ -70,6 +70,14 @@ public:
 	UFUNCTION(BlueprintCallable, Category = Squad)
 	void AddTask(const FSquadTask& task);
 
+	/**
+	 * Marks an objective Failed if it is still in progress. Its required tasks
+	 * that are not assigned are no longer given to agents; agents already working
+	 * on them continue until they finish, give up or are preempted.
+	 */
+	UFUNCTION(BlueprintCallable, Category = Squad)
+	void FailObjective(FName objectiveName);
+
 	AGOAPSquadCoordinator();
 
 private:
@@ -124,6 +132,9 @@ private:
 
 	/** @return True if every atom in goalAtoms is present with a matching value in currentAtoms. */
 	bool IsTaskSatisfied(const TArray<FAtom>& goalAtoms, const TArray<FAtom>& currentAtoms) const;
+
+	/** @return True if the task is listed by at least one objective and every objective that lists it has failed. */
+	bool IsTaskObsolete(const FSquadTask& task) const;
 
 	/**
 	 * Finds an agent to take from a lower-priority task for newTask. Candidates are

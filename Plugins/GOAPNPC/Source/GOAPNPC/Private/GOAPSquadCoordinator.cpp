@@ -76,13 +76,30 @@ void AGOAPSquadCoordinator::AddTask(const FSquadTask& task)
 	tasks.Add(task);
 }
 
+void AGOAPSquadCoordinator::FailObjective(FName objectiveName)
+{
+	for (FSquadObjective& objective : objectives)
+	{
+		if (objective.objectiveName == objectiveName && objective.status == ESquadObjectiveStatus::InProgress)
+		{
+			objective.status = ESquadObjectiveStatus::Failed;
+			UE_VLOG(this, LogGOAPSquad, Error, TEXT("Objective '%s' manually marked FAILED"), *objective.objectiveName.ToString());
+			if (CVarGOAPLogSquad.GetValueOnGameThread())
+			{
+				UE_LOG(LogGOAPSquad, Log, TEXT("Objective '%s' manually marked FAILED"), *objective.objectiveName.ToString());
+			}
+			return;
+		}
+	}
+}
+
 void AGOAPSquadCoordinator::AssignTasks()
 {
 	// Highest priority first.
 	TArray<FSquadTask*> unclaimed;
 	for (FSquadTask& task : tasks)
 	{
-		if (task.status == ESquadTaskStatus::Unassigned)
+		if (task.status == ESquadTaskStatus::Unassigned && !IsTaskObsolete(task))
 			unclaimed.Add(&task);
 	}
 	unclaimed.Sort([](const FSquadTask& A, const FSquadTask& B) { return A.priority > B.priority; });
@@ -382,6 +399,22 @@ bool AGOAPSquadCoordinator::IsTaskSatisfied(const TArray<FAtom>& goalAtoms, cons
 			return false;
 	}
 	return true;
+}
+
+bool AGOAPSquadCoordinator::IsTaskObsolete(const FSquadTask& task) const
+{
+	if (task.taskName.IsNone()) return false; // unnamed tasks belong to no objective
+
+	bool listed = false;
+
+	for (const FSquadObjective& objective : objectives)
+	{
+		if (!objective.requiredTasks.Contains(task.taskName)) continue; // this objective does not list it
+
+		listed = true;
+		if (objective.status != ESquadObjectiveStatus::Failed) return false; // some objective that lists it still needs it
+	}
+	return listed; // every objective that lists it has failed
 }
 
 AGOAPController* AGOAPSquadCoordinator::FindPreemptionVictim(const FSquadTask& newTask, FSquadTask*& outVictimTask)
