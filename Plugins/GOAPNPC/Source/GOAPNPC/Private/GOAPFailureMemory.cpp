@@ -1,3 +1,8 @@
+/**
+	GOAP NPC: Goal-Oriented Action Planning for Non-Player Characters
+	Copyright © 2026 Seifeldin Elkasrawy
+	Part of a fork of GOAP NPC by Narratech Laboratories, released under the MIT License (see LICENSE).
+ */
 #include "GOAPFailureMemory.h"
 
 void GOAPFailureMemory::configure(float inPenaltyPerFailure, float inDecayPerSecond)

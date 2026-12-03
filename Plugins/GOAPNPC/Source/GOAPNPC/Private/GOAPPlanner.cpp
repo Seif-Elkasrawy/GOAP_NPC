@@ -1,9 +1,11 @@
 /**
 	GOAP NPC: Goal-Oriented Action Planning for Non-Player Characters
-	Copyright � 2022 Narratech Laboratories
+	Copyright © 2022 Narratech Laboratories
 
-	Authors: Diego Romero-Hombrebueno Santos, Mario S�nchez Blanco, Jos� Manuel Sierra Ramos, Daniel Gil Aguilar and Federico Peinado
+	Authors: Diego Romero-Hombrebueno Santos, Mario Sánchez Blanco, José Manuel Sierra Ramos, Daniel Gil Aguilar and Federico Peinado
 	Website: https://narratech.com/project/goap-npc/
+
+	Modifications Copyright © 2026 Seifeldin Elkasrawy
  */
 #include "GOAPPlanner.h"
 #include "GOAPFailureMemory.h"

@@ -4,6 +4,8 @@
 
 	Authors: Diego Romero-Hombrebueno Santos, Mario Sánchez Blanco, José Manuel Sierra Ramos, Daniel Gil Aguilar and Federico Peinado
 	Website: https://narratech.com/project/goap-npc/
+
+	Modifications Copyright © 2026 Seifeldin Elkasrawy
  */
 #pragma once
 
