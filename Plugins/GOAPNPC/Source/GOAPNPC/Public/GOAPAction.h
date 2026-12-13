@@ -49,7 +49,7 @@ struct FAtom
 
 	/** The atom's required or resulting truth value. */
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = Atom)
-	bool value;
+	bool value = false;
 
 };
 
